@@ -1,6 +1,5 @@
 const { MongoClient } = require('mongodb');
 
-const DB_NAME = 'taskplanner';
 const COLLECTION_NAME = 'tasks';
 
 let db = null;
@@ -16,7 +15,7 @@ async function connectDb(uri) {
   const client = new MongoClient(uri, { serverSelectionTimeoutMS: 10000 });
   await client.connect();
 
-  const database = client.db(DB_NAME);
+  const database = client.db();
   await database.command({ ping: 1 }); // proves the credentials actually work
 
   db = database;
