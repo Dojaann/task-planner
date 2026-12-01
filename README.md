@@ -3,7 +3,7 @@
 IT 412 final project: a task planner with computed deadline alerts.
 Stack: Node.js, Express, MongoDB Atlas, deployed on Render.
 
-- Live URL: _add after deploy_
+- Live URL: https://task-planner-cs7j.onrender.com/
 - Health check: `/health`
 
 ## Run locally
