@@ -27,7 +27,11 @@ async function start() {
     process.exit(1);
   }
 
-  app.listen(PORT, () => {
+  app.listen(PORT, (err) => {
+    if (err) {
+      console.error('Failed to start server:', err.message);
+      process.exit(1);
+    }
     console.log(`Server listening on port ${PORT}`);
   });
 }

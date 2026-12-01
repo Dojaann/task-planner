@@ -17,6 +17,7 @@ async function connectDb(uri) {
 
   const database = client.db();
   await database.command({ ping: 1 }); // proves the credentials actually work
+  console.log('Using database:', database.databaseName);
 
   db = database;
   return db;
