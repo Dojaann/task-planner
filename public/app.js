@@ -6,7 +6,8 @@
    Sections:
      1. HELPERS   api(), messages, view switching
      2. AUTH      login, register, logout
-     3. TASKS     task view: loading, rendering, summary chips
+     3. TASKS     task view: loading, rendering, creating, changing,
+                  deleting, 60-second refresh
      4. STARTUP   page-load check and event wiring
    ===================================================================== */
 
@@ -14,6 +15,7 @@
 /* ============================== 1. HELPERS ============================== */
 
 const RETRY_MS = 4000;
+const REFRESH_MS = 60 * 1000;
 const MSG_WAKING = 'Server may be waking up, retrying...';
 const MSG_SERVER = 'Something went wrong, please try again.';
 
@@ -179,6 +181,9 @@ const PRIORITY_LABELS = { low: 'Low', medium: 'Medium', high: 'High' };
  */
 let viewGeneration = 0;
 
+/** Handle of the 60-second refresh timer, or null when it is not running. */
+let refreshTimer = null;
+
 function enterTaskView(username) {
   viewGeneration += 1;
   $('current-username').textContent = username;
@@ -192,19 +197,35 @@ function leaveTaskView() {
   $('current-username').textContent = '';
 }
 
-/** Runs when the task view opens. Step 4.7 adds startRefresh() here. */
-function onEnterTaskView() {
-  loadTasks();
+/** Step 4.7: the 60-second refresh. Only GET /api/tasks is polled, never /api/auth/me. */
+function startRefresh() {
+  stopRefresh(); // never run two timers
+  refreshTimer = setInterval(loadTasks, REFRESH_MS);
 }
 
-/** Runs when the task view closes. Step 4.7 adds stopRefresh() here. */
+function stopRefresh() {
+  if (refreshTimer !== null) {
+    clearInterval(refreshTimer);
+    refreshTimer = null;
+  }
+}
+
+/** Runs when the task view opens. */
+function onEnterTaskView() {
+  loadTasks();
+  startRefresh();
+}
+
+/** Runs when the task view closes (logout, expired session, back/forward cache). */
 function onLeaveTaskView() {
+  stopRefresh();
   $('task-list').replaceChildren();
   $('empty-state').hidden = true;
   $('last-updated').textContent = '\u2013';
   updateSummary([]);
   clearMessage($('error-banner'));
   clearMessage($('task-form-message'));
+  $('task-form').reset();
   setFormOpen(false);
 }
 
@@ -225,6 +246,7 @@ async function loadTasks() {
     return;
   }
   if (!res.ok || !Array.isArray(res.data)) {
+    // Keep the list that is already on screen; the next refresh tries again.
     showMessage($('error-banner'), messagesFor(res));
     return;
   }
@@ -240,15 +262,18 @@ function renderTasks(tasks) {
   updateSummary(tasks);
 }
 
-/** The three chips above the list: how many tasks are overdue, due soon, upcoming. */
+/** The chips above the list: how many tasks are overdue, due soon, upcoming, done. */
 function updateSummary(tasks) {
-  const counts = { overdue: 0, 'due-soon': 0, upcoming: 0 };
+  const counts = { overdue: 0, 'due-soon': 0, upcoming: 0, done: 0 };
   for (const task of tasks) {
-    if (Object.hasOwn(counts, task.alertStatus)) counts[task.alertStatus] += 1;
+    // Done tasks have alertStatus null, so they are counted by status instead.
+    const key = task.status === 'done' ? 'done' : task.alertStatus;
+    if (Object.hasOwn(counts, key)) counts[key] += 1;
   }
   $('count-overdue').textContent = counts.overdue;
   $('count-due-soon').textContent = counts['due-soon'];
   $('count-upcoming').textContent = counts.upcoming;
+  $('count-done').textContent = counts.done;
 }
 
 /** Badge text always matches its color, so meaning never depends on color alone. */
@@ -268,7 +293,7 @@ function makeBadge(task) {
 /** Builds one task card. The structure matches the CSS comment above .task-list. */
 function renderTask(task) {
   const li = el('li', task.status === 'done' ? 'task task--done' : 'task');
-  li.dataset.id = task._id; // step 4.6 reads this to know which task to change
+  li.dataset.id = task._id; // the handlers in step 4.6 read this to know which task to change
 
   const titleRow = el('div', 'task-title-row');
   const badge = makeBadge(task);
@@ -284,11 +309,10 @@ function renderTask(task) {
   meta.appendChild(el('span', '', `Priority: ${PRIORITY_LABELS[task.priority] || task.priority}`));
   main.appendChild(meta);
 
-  // Status select and Delete button: drawn now so the layout can be checked,
-  // disabled until step 4.6 wires them to PATCH and DELETE.
-  const select = el('select');
+  // Status select (PATCH) and Delete button (DELETE). Both are handled by
+  // event delegation on #task-list (see init), so no listener is added here.
+  const select = el('select', 'status-select');
   select.setAttribute('aria-label', `Status of ${task.title}`);
-  select.disabled = true;
   for (const [value, label] of Object.entries(STATUS_LABELS)) {
     const option = el('option', '', label);
     option.value = value;
@@ -296,9 +320,8 @@ function renderTask(task) {
     select.appendChild(option);
   }
 
-  const del = el('button', 'btn btn-danger', 'Delete');
+  const del = el('button', 'btn btn-danger btn-delete', 'Delete');
   del.type = 'button';
-  del.disabled = true;
   del.setAttribute('aria-label', `Delete ${task.title}`);
 
   const actions = el('div', 'task-actions');
@@ -316,6 +339,98 @@ function setFormOpen(open) {
 
 function toggleForm() {
   setFormOpen(!$('task-form-card').classList.contains('is-open'));
+}
+
+/* ----- Step 4.5: create a task ----- */
+
+async function handleTaskSubmit(event) {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const submit = form.querySelector('button[type="submit"]');
+  if (submit.disabled) return; // a request is already running
+  const message = $('task-form-message');
+  clearMessage(message);
+
+  // new Date('') is invalid and toISOString() would throw a RangeError, so check first.
+  const dueValue = form.elements.dueDate.value;
+  const due = new Date(dueValue);
+  if (!dueValue) {
+    showMessage(message, ['dueDate is required']);
+    return;
+  }
+  if (Number.isNaN(due.getTime())) {
+    showMessage(message, ['dueDate must be a valid date']);
+    return;
+  }
+
+  const body = {
+    title: form.elements.title.value,
+    description: form.elements.description.value,
+    dueDate: due.toISOString(), // local time from the picker -> absolute UTC moment
+    priority: form.elements.priority.value,
+  };
+
+  const generation = viewGeneration;
+  setBusy(submit, true, 'Adding...');
+  const res = await api('POST', '/api/tasks', body);
+  setBusy(submit, false);
+  if (generation !== viewGeneration) return; // logged out while waiting
+
+  if (res.status === 401) {
+    expireSession();
+    return;
+  }
+  if (!res.ok) {
+    showMessage(message, messagesFor(res)); // 400 details, one line each
+    return;
+  }
+
+  form.reset();
+  setFormOpen(false);
+  await loadTasks();
+}
+
+/* ----- Step 4.6: change status, delete ----- */
+
+/**
+ * Runs one PATCH or DELETE for a task card, then redraws the list.
+ * The list is always reloaded afterwards, so a failed change snaps the select
+ * back to the real value. A failure message is shown after the reload,
+ * because a successful reload clears the banner.
+ */
+async function runTaskAction(control, method, id, body) {
+  const generation = viewGeneration;
+  control.disabled = true;
+  const res = await api(method, `/api/tasks/${id}`, body);
+  if (generation !== viewGeneration) return;
+
+  if (res.status === 401) {
+    expireSession();
+    return;
+  }
+
+  await loadTasks();
+  if (generation !== viewGeneration) return;
+
+  // 404 on delete means the task is already gone, which is what the user wanted.
+  const harmless = method === 'DELETE' && res.status === 404;
+  if (!res.ok && !harmless) {
+    showMessage($('error-banner'), messagesFor(res));
+  }
+}
+
+function handleListChange(event) {
+  const select = event.target.closest('.status-select');
+  if (!select) return;
+  const card = select.closest('.task');
+  runTaskAction(select, 'PATCH', card.dataset.id, { status: select.value });
+}
+
+function handleListClick(event) {
+  const button = event.target.closest('.btn-delete');
+  if (!button) return;
+  const card = button.closest('.task');
+  runTaskAction(button, 'DELETE', card.dataset.id);
 }
 
 
@@ -352,6 +467,11 @@ function init() {
 
   $('logout-button').addEventListener('click', handleLogout);
   $('toggle-form').addEventListener('click', toggleForm);
+
+  // Step 4.5 and 4.6
+  $('task-form').addEventListener('submit', handleTaskSubmit);
+  $('task-list').addEventListener('change', handleListChange);
+  $('task-list').addEventListener('click', handleListClick);
 
   // Back/forward cache: when you press Back, the browser may bring the page back
   // exactly as it was left, without running any code. That could show a dashboard
