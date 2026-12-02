@@ -5,9 +5,16 @@ const { getAlertStatus } = require('../alerts');
 
 const router = express.Router();
 
-/** Shapes a database document for the client: string _id plus computed alertStatus. */
+// This router is mounted behind requireAuth in server.js, so req.user.id
+// (the caller's ObjectId) is always set here.
+
+/**
+ * Shapes a database document for the client: string _id plus computed alertStatus.
+ * userId is dropped on purpose; clients never see it.
+ */
 function toResponse(task) {
-  return { ...task, _id: task._id.toString(), alertStatus: getAlertStatus(task) };
+  const { userId, ...rest } = task;
+  return { ...rest, _id: task._id.toString(), alertStatus: getAlertStatus(task) };
 }
 
 function sendValidationError(res, details) {
@@ -18,7 +25,7 @@ function sendValidationError(res, details) {
 // middleware, so these handlers need no try/catch.
 
 router.get('/', async (req, res) => {
-  const tasks = await tasksRepo.listTasks();
+  const tasks = await tasksRepo.listTasks(req.user.id);
   res.status(200).json(tasks.map(toResponse));
 });
 
@@ -26,7 +33,7 @@ router.post('/', async (req, res) => {
   const { value, errors } = validateTask(req.body);
   if (errors.length > 0) return sendValidationError(res, errors);
 
-  const task = await tasksRepo.createTask(value);
+  const task = await tasksRepo.createTask(req.user.id, value);
   res.status(201).json(toResponse(task));
 });
 
@@ -38,7 +45,8 @@ router.patch('/:id', async (req, res) => {
   const { value, errors } = validateTask(req.body, { partial: true });
   if (errors.length > 0) return sendValidationError(res, errors);
 
-  const task = await tasksRepo.updateTask(req.params.id, value);
+  // 404 both when the id does not exist and when it belongs to someone else.
+  const task = await tasksRepo.updateTask(req.user.id, req.params.id, value);
   if (!task) return res.status(404).json({ error: 'Task not found' });
 
   res.status(200).json(toResponse(task));
@@ -49,7 +57,7 @@ router.delete('/:id', async (req, res) => {
     return res.status(400).json({ error: 'Invalid task id' });
   }
 
-  const deleted = await tasksRepo.deleteTask(req.params.id);
+  const deleted = await tasksRepo.deleteTask(req.user.id, req.params.id);
   if (!deleted) return res.status(404).json({ error: 'Task not found' });
 
   res.status(204).end();

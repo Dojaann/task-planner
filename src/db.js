@@ -1,11 +1,32 @@
 const { MongoClient } = require('mongodb');
 
-const COLLECTION_NAME = 'tasks';
-
 let db = null;
 
 /**
- * Connects to MongoDB once and caches the database handle.
+ * Creates the indexes the app relies on. createIndex is idempotent: if an
+ * identical index already exists, MongoDB does nothing, so this is safe to run
+ * on every startup (locally and on every Render deploy).
+ */
+async function ensureIndexes(database) {
+  await Promise.all([
+    // One account per username. A duplicate insert fails with error code 11000.
+    database.collection('users').createIndex({ username: 1 }, { unique: true }),
+
+    // Fast session lookup by the hashed token.
+    database.collection('sessions').createIndex({ tokenHash: 1 }, { unique: true }),
+
+    // TTL index: MongoDB itself deletes a session once its expiresAt (a real Date)
+    // has passed. No cron job or worker needed. The cleanup runs about once a
+    // minute, so requireAuth still checks expiry itself.
+    database.collection('sessions').createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
+
+    // Matches the main query: one user's tasks sorted by due date.
+    database.collection('tasks').createIndex({ userId: 1, dueDate: 1 }),
+  ]);
+}
+
+/**
+ * Connects to MongoDB once, creates the indexes and caches the database handle.
  * Calling it again returns the same handle instead of opening a new connection.
  */
 async function connectDb(uri) {
@@ -19,16 +40,35 @@ async function connectDb(uri) {
   await database.command({ ping: 1 }); // proves the credentials actually work
   console.log('Using database:', database.databaseName);
 
+  await ensureIndexes(database);
+
   db = database;
   return db;
 }
 
-/** Returns the tasks collection. Only valid after connectDb() has succeeded. */
-function getTasksCollection() {
+/** Returns the database handle. Only valid after connectDb() has succeeded. */
+function getDb() {
   if (!db) {
     throw new Error('Database not connected. Call connectDb() first.');
   }
-  return db.collection(COLLECTION_NAME);
+  return db;
 }
 
-module.exports = { connectDb, getTasksCollection };
+function getUsersCollection() {
+  return getDb().collection('users');
+}
+
+function getSessionsCollection() {
+  return getDb().collection('sessions');
+}
+
+function getTasksCollection() {
+  return getDb().collection('tasks');
+}
+
+module.exports = {
+  connectDb,
+  getUsersCollection,
+  getSessionsCollection,
+  getTasksCollection,
+};
