@@ -1,0 +1,377 @@
+/* =====================================================================
+   Task Planner styles
+
+   1. DESIGN TOKENS   <- edit this block to re-theme the whole app
+   2. Base
+   3. Components (cards, forms, buttons, messages)
+   4. Auth and startup views
+   5. Dashboard (header, form, list, task cards, badges)
+   6. Responsive
+   ===================================================================== */
+
+
+/* ---------------------------------------------------------------------
+   1. DESIGN TOKENS
+   Every color, font and corner radius in the app comes from here.
+   Change a value and the whole UI follows. No other file needs editing.
+   --------------------------------------------------------------------- */
+:root {
+  /* Fonts. To use a web font, add its <link> tag to index.html and put
+     its name first in the list (system fonts are the fallback). */
+  --font-body: "Roboto", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+  --font-heading: var(--font-body);
+  --font-size-base: 16px;
+  --font-weight-heading: 700;
+
+  /* Page and surfaces */
+  --color-bg: #f3f3f2;               /* page background */
+  --color-surface: #ffffff;          /* cards, inputs */
+  --color-surface-muted: #fafafa;    /* finished (done) task cards */
+  --color-border: #c9c9c6;
+  --color-text: #1c1c1c;
+  --color-text-muted: #66665f;
+
+  /* Main button (the dark "Add task" / "Log in" button) */
+  --color-primary: #1f1f1f;
+  --color-primary-hover: #3b3b3b;
+  --color-primary-text: #ffffff;
+
+  /* Links and keyboard focus ring */
+  --color-link: #2f5d9e;
+  --color-focus: #2f5d9e;
+
+  /* Errors: messages, banners and the Delete button */
+  --color-danger-bg: #fde8e8;
+  --color-danger-border: #c0392b;
+  --color-danger-text: #8f1d1d;
+
+  /* Alert badges: background, border, text for each state */
+  --alert-overdue-bg: #fde8e8;
+  --alert-overdue-border: #c0392b;
+  --alert-overdue-text: #9b1c1c;
+
+  --alert-due-soon-bg: #fff4cf;
+  --alert-due-soon-border: #c89211;
+  --alert-due-soon-text: #7a5200;
+
+  --alert-upcoming-bg: #e3eefc;
+  --alert-upcoming-border: #2f5d9e;
+  --alert-upcoming-text: #1d4380;
+
+  --alert-done-bg: #eeeeec;
+  --alert-done-border: #a5a5a0;
+  --alert-done-text: #5c5c57;
+
+  /* Shape */
+  --radius-card: 12px;
+  --radius-control: 8px;
+  --radius-pill: 999px;
+}
+
+
+/* ---------------------------------------------------------------------
+   2. Base
+   --------------------------------------------------------------------- */
+*, *::before, *::after { box-sizing: border-box; }
+
+/* The hidden attribute must always win over display rules set below. */
+[hidden] { display: none !important; }
+
+html { font-size: var(--font-size-base); }
+
+body {
+  margin: 0;
+  font-family: var(--font-body);
+  color: var(--color-text);
+  background: var(--color-bg);
+  line-height: 1.45;
+}
+
+h1, h2 {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-weight: var(--font-weight-heading);
+}
+h1 { font-size: 1.6rem; }
+h2 { font-size: 1.15rem; }
+
+.app {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 1.5rem 1rem 3rem;
+}
+
+.muted { color: var(--color-text-muted); }
+.small { font-size: 0.85rem; }
+p { margin: 0.25rem 0 0; }
+
+:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+
+/* ---------------------------------------------------------------------
+   3. Components
+   --------------------------------------------------------------------- */
+.card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  padding: 1.1rem 1.25rem;
+}
+
+/* Forms */
+.field { margin-bottom: 0.85rem; }
+
+label {
+  display: block;
+  margin-bottom: 0.25rem;
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+input, select, textarea {
+  width: 100%;
+  padding: 0.6rem 0.7rem;
+  font: inherit;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+}
+textarea { min-height: 5.5rem; resize: vertical; }
+
+.hint {
+  margin: 0.25rem 0 0;
+  font-size: 0.8rem;
+  color: var(--color-text-muted);
+}
+
+/* Buttons */
+.btn {
+  padding: 0.6rem 1rem;
+  font: inherit;
+  font-weight: 600;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  cursor: pointer;
+}
+.btn:disabled { opacity: 0.6; cursor: not-allowed; }
+.btn-block { display: block; width: 100%; }
+
+.btn-primary {
+  color: var(--color-primary-text);
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+}
+.btn-primary:hover:not(:disabled) { background: var(--color-primary-hover); }
+
+.btn-danger { color: var(--color-danger-text); }
+.btn-danger:hover:not(:disabled) { background: var(--color-danger-bg); }
+
+/* A button that looks like a text link (the Register / Log in switch) */
+.link {
+  padding: 0;
+  font: inherit;
+  color: var(--color-link);
+  background: none;
+  border: 0;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* Error text under a form */
+.message {
+  margin: 0.5rem 0 0.85rem;
+  padding: 0.5rem 0.7rem;
+  font-size: 0.9rem;
+  color: var(--color-danger-text);
+  background: var(--color-danger-bg);
+  border: 1px dashed var(--color-danger-border);
+  border-radius: var(--radius-control);
+}
+.message p { margin: 0; }
+.message p + p { margin-top: 0.25rem; }
+
+/* Full-width notice above the dashboard */
+.banner {
+  margin: 0 0 1rem;
+  padding: 0.65rem 0.9rem;
+  font-size: 0.9rem;
+  color: var(--color-danger-text);
+  background: var(--color-danger-bg);
+  border: 1px solid var(--color-danger-border);
+  border-radius: var(--radius-control);
+}
+.banner p { margin: 0; }
+
+
+/* ---------------------------------------------------------------------
+   4. Auth and startup views
+   --------------------------------------------------------------------- */
+.center-view {
+  display: grid;
+  place-items: center;
+  min-height: 70vh;
+}
+.narrow-card { width: 100%; max-width: 26rem; }
+.narrow-card h2 { margin: 1rem 0 0.75rem; }
+.narrow-card .banner { margin: 1rem 0 0; }
+
+.switch {
+  margin-top: 0.9rem;
+  text-align: center;
+  font-size: 0.9rem;
+  color: var(--color-text-muted);
+}
+
+
+/* ---------------------------------------------------------------------
+   5. Dashboard
+   --------------------------------------------------------------------- */
+.topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+  margin-bottom: 1rem;
+}
+.user-area { display: flex; align-items: center; gap: 0.75rem; }
+.user-area .btn { padding: 0.4rem 0.8rem; }
+
+.dashboard { display: grid; gap: 1.25rem; }
+.form-card h2 { margin-bottom: 0.85rem; }
+
+.list-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem 1rem;
+  margin-bottom: 0.85rem;
+}
+
+.summary { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.chip {
+  padding: 0.3rem 0.8rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+}
+
+.empty {
+  padding: 2rem 1rem;
+  text-align: center;
+  color: var(--color-text-muted);
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-card);
+}
+
+/* Task cards. app.js (step 4.4) builds this structure:
+   li.task[.task--done]
+     div.task-main
+       div.task-title-row > span.badge.badge--<state> + span.task-title
+       p.task-desc
+       p.task-meta > span (due) + span (priority)
+     div.task-actions > select + button.btn.btn-danger  */
+.task-list {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.task {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.9rem 1rem;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+}
+.task--done { background: var(--color-surface-muted); }
+.task--done .task-title { color: var(--color-text-muted); }
+
+.task-main { flex: 1 1 16rem; min-width: 0; }
+.task-title-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.task-title { font-weight: 700; overflow-wrap: anywhere; }
+.task-desc {
+  margin: 0.3rem 0 0;
+  font-size: 0.9rem;
+  color: var(--color-text-muted);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.task-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 1rem;
+  margin: 0.35rem 0 0;
+  font-size: 0.85rem;
+  color: var(--color-text-muted);
+}
+
+.task-actions { display: flex; align-items: flex-start; gap: 0.5rem; }
+.task-actions select { width: auto; min-width: 8.5rem; }
+
+/* Alert badges. They always contain text, so meaning never depends on color alone. */
+.badge {
+  display: inline-block;
+  padding: 0.15rem 0.6rem;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  border: 1px solid;
+  border-radius: var(--radius-pill);
+}
+.badge--overdue {
+  color: var(--alert-overdue-text);
+  background: var(--alert-overdue-bg);
+  border-color: var(--alert-overdue-border);
+}
+.badge--due-soon {
+  color: var(--alert-due-soon-text);
+  background: var(--alert-due-soon-bg);
+  border-color: var(--alert-due-soon-border);
+}
+.badge--upcoming {
+  color: var(--alert-upcoming-text);
+  background: var(--alert-upcoming-bg);
+  border-color: var(--alert-upcoming-border);
+}
+.badge--done {
+  color: var(--alert-done-text);
+  background: var(--alert-done-bg);
+  border-color: var(--alert-done-border);
+}
+
+
+/* ---------------------------------------------------------------------
+   6. Responsive
+   Wide screens: form on the left, list on the right.
+   Narrow screens: one column; the form opens with the "+ Add task" button.
+   --------------------------------------------------------------------- */
+@media (max-width: 859px) {
+  .form-card { display: none; }
+  .form-card.is-open { display: block; }
+  #toggle-form { margin-bottom: 1rem; }
+
+  .task-actions { flex: 1 1 100%; }
+  .task-actions select { flex: 1 1 auto; }
+}
+
+@media (min-width: 860px) {
+  .mobile-only { display: none; }
+  .dashboard { grid-template-columns: 340px 1fr; align-items: start; }
+  .form-card { position: sticky; top: 1rem; }
+}
