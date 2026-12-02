@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Task Planner</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="app">
+
+    <!-- ============ STARTUP VIEW ============
+         Shown only while /api/auth/me cannot be reached (Render waking up). -->
+    <section id="startup-view" class="center-view" hidden>
+      <div class="card narrow-card">
+        <h1 class="brand">Task Planner</h1>
+        <div id="startup-message" class="banner" role="status" hidden></div>
+      </div>
+    </section>
+
+    <!-- ============ AUTH VIEW ============ -->
+    <section id="auth-view" class="center-view" hidden>
+      <div class="card narrow-card">
+        <h1 class="brand">Task Planner</h1>
+        <p class="muted">Log in to see your tasks and deadline alerts.</p>
+
+        <form id="login-form" novalidate>
+          <h2>Log in</h2>
+          <div class="field">
+            <label for="login-username">Username</label>
+            <input id="login-username" name="username" type="text"
+                   autocomplete="username" autocapitalize="none" spellcheck="false">
+          </div>
+          <div class="field">
+            <label for="login-password">Password</label>
+            <input id="login-password" name="password" type="password"
+                   autocomplete="current-password">
+          </div>
+          <div id="login-message" class="message" role="alert" hidden></div>
+          <button type="submit" class="btn btn-primary btn-block">Log in</button>
+          <p class="switch">No account yet?
+            <button type="button" class="link" data-switch="register">Register</button>
+          </p>
+        </form>
+
+        <form id="register-form" novalidate hidden>
+          <h2>Create an account</h2>
+          <div class="field">
+            <label for="register-username">Username</label>
+            <input id="register-username" name="username" type="text"
+                   autocomplete="username" autocapitalize="none" spellcheck="false">
+            <p class="hint">3 to 30 characters: letters, digits and underscore.</p>
+          </div>
+          <div class="field">
+            <label for="register-password">Password</label>
+            <input id="register-password" name="password" type="password"
+                   autocomplete="new-password">
+            <p class="hint">8 to 128 characters.</p>
+          </div>
+          <div id="register-message" class="message" role="alert" hidden></div>
+          <button type="submit" class="btn btn-primary btn-block">Register</button>
+          <p class="switch">Already have an account?
+            <button type="button" class="link" data-switch="login">Log in</button>
+          </p>
+        </form>
+      </div>
+    </section>
+
+    <!-- ============ TASK VIEW (dashboard) ============ -->
+    <section id="task-view" hidden>
+
+      <header class="topbar">
+        <div>
+          <h1 class="brand">Task Planner</h1>
+          <p class="muted small">Alerts refresh every 60s &middot; Last updated <span id="last-updated">&ndash;</span></p>
+        </div>
+        <div class="user-area">
+          <span class="small">Signed in as <strong id="current-username"></strong></span>
+          <button id="logout-button" type="button" class="btn btn-secondary">Log out</button>
+        </div>
+      </header>
+
+      <!-- Shown only for problems such as "server unreachable" or a failed action. -->
+      <div id="error-banner" class="banner" role="alert" hidden></div>
+
+      <!-- Mobile only: opens and closes the create form (hidden on wide screens by CSS). -->
+      <button id="toggle-form" type="button" class="btn btn-primary btn-block mobile-only"
+              aria-expanded="false" aria-controls="task-form-card">+ Add task</button>
+
+      <div class="dashboard">
+
+        <aside id="task-form-card" class="card form-card">
+          <h2>Add a task</h2>
+          <form id="task-form" novalidate>
+            <div class="field">
+              <label for="task-title">Title *</label>
+              <input id="task-title" name="title" type="text" maxlength="100"
+                     placeholder="e.g. Submit final project">
+            </div>
+            <div class="field">
+              <label for="task-description">Description</label>
+              <textarea id="task-description" name="description" maxlength="500"
+                        placeholder="Optional notes (max 500 characters)"></textarea>
+            </div>
+            <div class="field">
+              <label for="task-due">Due date and time *</label>
+              <input id="task-due" name="dueDate" type="datetime-local">
+            </div>
+            <div class="field">
+              <label for="task-priority">Priority</label>
+              <select id="task-priority" name="priority">
+                <option value="low">Low</option>
+                <option value="medium" selected>Medium</option>
+                <option value="high">High</option>
+              </select>
+            </div>
+            <div id="task-form-message" class="message" role="alert" hidden></div>
+            <button type="submit" class="btn btn-primary btn-block">Add task</button>
+          </form>
+        </aside>
+
+        <section class="list-area" aria-labelledby="list-heading">
+          <div class="list-header">
+            <h2 id="list-heading">Your tasks <span class="muted small">(sorted by due date)</span></h2>
+            <div class="summary">
+              <span class="chip"><span id="count-overdue">0</span> Overdue</span>
+              <span class="chip"><span id="count-due-soon">0</span> Due soon</span>
+              <span class="chip"><span id="count-upcoming">0</span> Upcoming</span>
+            </div>
+          </div>
+
+          <p id="empty-state" class="empty" hidden>No tasks yet. Add your first task using the form.</p>
+          <ul id="task-list" class="task-list"></ul>
+        </section>
+
+      </div>
+    </section>
+
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
