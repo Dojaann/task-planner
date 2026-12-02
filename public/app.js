@@ -262,15 +262,18 @@ function renderTasks(tasks) {
   updateSummary(tasks);
 }
 
-/** The three chips above the list: how many tasks are overdue, due soon, upcoming. */
+/** The chips above the list: how many tasks are overdue, due soon, upcoming, done. */
 function updateSummary(tasks) {
-  const counts = { overdue: 0, 'due-soon': 0, upcoming: 0 };
+  const counts = { overdue: 0, 'due-soon': 0, upcoming: 0, done: 0 };
   for (const task of tasks) {
-    if (Object.hasOwn(counts, task.alertStatus)) counts[task.alertStatus] += 1;
+    // Done tasks have alertStatus null, so they are counted by status instead.
+    const key = task.status === 'done' ? 'done' : task.alertStatus;
+    if (Object.hasOwn(counts, key)) counts[key] += 1;
   }
   $('count-overdue').textContent = counts.overdue;
   $('count-due-soon').textContent = counts['due-soon'];
   $('count-upcoming').textContent = counts.upcoming;
+  $('count-done').textContent = counts.done;
 }
 
 /** Badge text always matches its color, so meaning never depends on color alone. */
