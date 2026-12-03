@@ -4,6 +4,12 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Task Planner</title>
+  <!-- Optional web font; if it cannot load, the system fonts in styles.css are used. -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap">
+  <!-- Applies the saved theme before the first paint (no light flash in dark mode). -->
+  <script src="theme.js"></script>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -21,6 +27,11 @@
     <!-- ============ AUTH VIEW ============ -->
     <section id="auth-view" class="center-view" hidden>
       <div class="card narrow-card">
+        <button type="button" class="icon-btn theme-toggle theme-toggle--corner" data-theme-toggle
+                  aria-label="Dark mode" aria-pressed="false" title="Switch to dark mode">
+            <svg class="icon icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+            <svg class="icon icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+          </button>
         <h1 class="brand">Task Planner</h1>
         <p class="muted">Log in to see your tasks and deadline alerts.</p>
 
@@ -75,6 +86,11 @@
           <p class="muted small">Alerts refresh every 60s &middot; Last updated <span id="last-updated">&ndash;</span></p>
         </div>
         <div class="user-area">
+          <button type="button" class="icon-btn theme-toggle" data-theme-toggle
+                  aria-label="Dark mode" aria-pressed="false" title="Switch to dark mode">
+            <svg class="icon icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+            <svg class="icon icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+          </button>
           <span class="small">Signed in as <strong id="current-username"></strong></span>
           <button id="logout-button" type="button" class="btn btn-secondary">Log out</button>
         </div>
@@ -89,8 +105,10 @@
 
       <div class="dashboard">
 
+        <!-- One form for both creating and editing. app.js switches the heading,
+             the submit label and the Cancel button depending on the mode. -->
         <aside id="task-form-card" class="card form-card">
-          <h2>Add a task</h2>
+          <h2 id="form-heading">Add a task</h2>
           <form id="task-form" novalidate>
             <div class="field">
               <label for="task-title">Title *</label>
@@ -115,18 +133,36 @@
               </select>
             </div>
             <div id="task-form-message" class="message" role="alert" hidden></div>
-            <button type="submit" class="btn btn-primary btn-block">Add task</button>
+            <div class="form-actions">
+              <button id="task-submit" type="submit" class="btn btn-primary">Add task</button>
+              <button id="task-cancel" type="button" class="btn" hidden>Cancel</button>
+            </div>
           </form>
         </aside>
 
         <section class="list-area" aria-labelledby="list-heading">
           <div class="list-header">
             <h2 id="list-heading">Your tasks <span class="muted small">(sorted by due date)</span></h2>
-            <div class="summary">
-              <span class="chip"><span id="count-overdue">0</span> Overdue</span>
-              <span class="chip"><span id="count-due-soon">0</span> Due soon</span>
-              <span class="chip"><span id="count-upcoming">0</span> Upcoming</span>
-              <span class="chip"><span id="count-done">0</span> Done</span>
+            <!-- Each chip is a button: click one to show only those tasks, click again to show all. -->
+            <div id="summary" class="summary" role="group" aria-label="Filter tasks by state">
+              <button type="button" class="chip" data-filter="overdue" aria-pressed="false"><span id="count-overdue">0</span> Overdue</button>
+              <button type="button" class="chip" data-filter="due-soon" aria-pressed="false"><span id="count-due-soon">0</span> Due soon</button>
+              <button type="button" class="chip" data-filter="upcoming" aria-pressed="false"><span id="count-upcoming">0</span> Upcoming</button>
+              <button type="button" class="chip" data-filter="done" aria-pressed="false"><span id="count-done">0</span> Done</button>
+            </div>
+          </div>
+
+          <div class="list-toolbar">
+            <p id="filter-hint" class="muted small" hidden></p>
+            <div class="view-toggle" role="group" aria-label="Task layout">
+              <button id="view-list" type="button" class="toggle-btn" aria-pressed="true"
+                      aria-label="List view" title="List view">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+              </button>
+              <button id="view-grid" type="button" class="toggle-btn" aria-pressed="false"
+                      aria-label="Grid view" title="Grid view">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+              </button>
             </div>
           </div>
 
@@ -138,6 +174,19 @@
     </section>
 
   </main>
+
+  <!-- One reusable confirmation panel (Delete and Log out). A native <dialog>:
+       it traps focus, closes on Esc and dims the page without any library. -->
+  <dialog id="confirm-dialog" class="dialog" aria-labelledby="confirm-title" aria-describedby="confirm-message">
+    <form method="dialog" class="dialog-body">
+      <h2 id="confirm-title">Are you sure?</h2>
+      <p id="confirm-message" class="muted"></p>
+      <div class="dialog-actions">
+        <button id="confirm-cancel" type="submit" value="cancel" class="btn">Cancel</button>
+        <button id="confirm-ok" type="submit" value="confirm" class="btn btn-danger-solid">Confirm</button>
+      </div>
+    </form>
+  </dialog>
 
   <script src="app.js"></script>
 </body>
